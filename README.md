@@ -7,7 +7,8 @@ API endpoint, a health check, tests and a Dockerfile. It runs as it is: there is
 
 ## Run it
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or newer.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A newer SDK alone can build the project,
+but not run it.
 
 ```bash
 dotnet run --project src/App
@@ -25,9 +26,9 @@ In Visual Studio, open `App.sln`. .NET 10 needs Visual Studio 2026 (18.0) or new
 |---|---|
 | Change the page | Edit `src/App/Views/Home/Index.cshtml` and `src/App/Controllers/HomeController.cs` |
 | Add an API endpoint | Edit `src/App/Program.cs`; `/hello` is only an example |
-| Run the tests | `dotnet test --solution App.sln` |
+| Run the tests | `dotnet test App.sln` |
 | Add a package | `dotnet add src/App package <package>` |
-| Add a project | `dotnet sln App.sln add <project>` |
+| Add a project | `dotnet sln App.sln add <project>`. Put test projects in `tests/`, or the CI job cannot run them |
 
 ## Run it in a container
 
@@ -59,13 +60,16 @@ The CI jobs run in Linux containers, where .NET Framework cannot be built. What 
 
 | Job | With .NET Framework 4.x | After the move |
 |---|---|---|
-| Tests | Cannot run | Work with the `test::dotnet` job of this template |
+| Tests | Cannot run | Work with the `test::dotnet` job of this template: MSTest, NUnit and xUnit |
 | SonarQube | Stops when any `.csproj` or `.vbproj` in the repository targets 4.x | Works once every project is moved |
 | Semgrep | Works on the `.cs` files, as it does not build them. It does not check `.vb` and `.aspx` files | The same |
 
 So Semgrep can be switched on before the move, and SonarQube after it. When you move the code:
 
 - **Move or remove every project.** One project left on `v4.8` or `net48` stops the SonarQube scan of all of them.
+- **Put your test projects in `tests/`.** They can stay on MSTest, NUnit or xUnit 2: `tests/Directory.Build.props` gives each
+  the package that writes the report for the CI job. Projects that run on Microsoft.Testing.Platform do not work with
+  the job; with xUnit v3, use the package `xunit.v3.mtp-off`, as `tests/App.Tests` does.
 - **Replace what ASP.NET Core does not have**, such as `System.Web`, Web Forms (`.aspx`) and `Global.asax`. Microsoft's
   [migration guide](https://learn.microsoft.com/aspnet/core/migration/fx-to-core/) goes through it.
 - **Keep the solution in the root directory, as an `.sln` file.** Not every version of the platform's SonarQube scan finds

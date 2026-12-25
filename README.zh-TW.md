@@ -7,7 +7,7 @@
 
 ## 執行
 
-需要先安裝 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) 或更新的版本。
+需要先安裝 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)。只安裝更新的 SDK 時可以建置，但無法執行。
 
 ```bash
 dotnet run --project src/App
@@ -25,9 +25,9 @@ dotnet run --project src/App
 |---|---|
 | 修改頁面 | 修改 `src/App/Views/Home/Index.cshtml` 與 `src/App/Controllers/HomeController.cs` |
 | 新增 API 端點 | 修改 `src/App/Program.cs`，`/hello` 只是示範 |
-| 執行測試 | `dotnet test --solution App.sln` |
+| 執行測試 | `dotnet test App.sln` |
 | 新增套件 | `dotnet add src/App package <套件>` |
-| 新增專案 | `dotnet sln App.sln add <專案>` |
+| 新增專案 | `dotnet sln App.sln add <專案>`。測試專案請放在 `tests/`，否則 CI job 無法執行 |
 
 ## 用容器執行
 
@@ -57,13 +57,16 @@ CI job 在 Linux 容器裡執行，無法建置 .NET Framework。各項工作的
 
 | 工作 | .NET Framework 4.x | 遷移後 |
 |---|---|---|
-| 測試 | 無法執行 | 可以使用範本的 `test::dotnet` |
+| 測試 | 無法執行 | 可以使用範本的 `test::dotnet`，支援 MSTest、NUnit 與 xUnit |
 | SonarQube | 儲存庫裡只要有一個 `.csproj` 或 `.vbproj` 以 4.x 為目標就會停止 | 所有專案都遷移後可以使用 |
 | Semgrep | 不需要建置，可以掃描 `.cs` 檔；不檢查 `.vb` 與 `.aspx` 檔 | 相同 |
 
 因此遷移前可以先開啟 Semgrep，遷移後再開啟 SonarQube。遷移時請注意：
 
 - **所有專案都要遷移或移除。** 只要留下一個 `v4.8` 或 `net48` 的專案，整個 SonarQube 掃描就會停止。
+- **測試專案請放在 `tests/`。** 可以繼續使用 MSTest、NUnit 或 xUnit 2，`tests/Directory.Build.props` 會替每個測試專案加上
+  產生 CI 報告的套件。使用 Microsoft.Testing.Platform 執行的測試專案不適用這個 job；使用 xUnit v3 時，請和
+  `tests/App.Tests` 一樣改用 `xunit.v3.mtp-off` 套件。
 - **替換 ASP.NET Core 沒有的功能**，例如 `System.Web`、Web Forms（`.aspx`）與 `Global.asax`。做法請看 Microsoft 的
   [遷移指南](https://learn.microsoft.com/zh-tw/aspnet/core/migration/fx-to-core/)。
 - **解決方案放在根目錄，並使用 `.sln` 檔。** 部分平台版本的 SonarQube 掃描找不到 `.slnx` 檔。

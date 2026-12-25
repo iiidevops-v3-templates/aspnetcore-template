@@ -3,8 +3,8 @@ test::dotnet:
   image: mcr.microsoft.com/dotnet/sdk:10.0
   needs: [] # does not wait for the scans
   script:
-    - dotnet test --solution App.sln --results-directory "$CI_PROJECT_DIR" --report-xunit-junit --report-xunit-junit-filename report.xml
+    - dotnet test App.sln --logger "junit;LogFilePath=$CI_PROJECT_DIR/TestResults/{assembly}.xml"
   artifacts:
     when: always
     reports:
-      junit: report.xml
+      junit: TestResults/*.xml

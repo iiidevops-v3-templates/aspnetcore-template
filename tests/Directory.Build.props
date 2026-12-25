@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- For the test report of the CI job: applies to every test project in this directory -->
+  <ItemGroup>
+    <PackageReference Include="JunitXml.TestLogger" Version="8.1.0" />
+  </ItemGroup>
+
+</Project>
