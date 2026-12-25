@@ -1,0 +1,5 @@
+{
+    "name": "ASP.NET Core Template",
+    "description": "A small ASP.NET Core project to start from: a health check, an example endpoint, tests and a Dockerfile.",
+    "arguments": []
+}
