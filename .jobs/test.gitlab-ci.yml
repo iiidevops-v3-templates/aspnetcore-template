@@ -1,10 +1,15 @@
-test::dotnet:
-  stage: test
+# In the stage of the scans: when a test fails, nothing is built or deployed. The SonarQube scan of the platform waits for
+# the job of this name and reads its coverage report
+sonarqube::coverage:
+  stage: scan
   image: mcr.microsoft.com/dotnet/sdk:10.0
-  needs: [] # does not wait for the scans
+  needs: [] # starts at once
   script:
-    - dotnet test App.sln --logger "junit;LogFilePath=$CI_PROJECT_DIR/TestResults/{assembly}.xml"
+    - >-
+      dotnet test App.sln --logger "junit;LogFilePath=$CI_PROJECT_DIR/TestResults/{assembly}.xml"
+      --collect "XPlat Code Coverage;Format=opencover" --results-directory coverage
   artifacts:
     when: always
+    paths: [coverage/**/coverage.opencover.xml]
     reports:
       junit: TestResults/*.xml

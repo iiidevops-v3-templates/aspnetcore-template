@@ -51,13 +51,18 @@ docker run --rm -p 8080:8080 aspnetcore-app
 
 SonarQube、Semgrep 等掃描請在平台的「**Pipeline 設定**」開啟，不用修改這些檔案。
 
+測試和掃描同時開始，建置與部署的 job 在它們之後才執行。**測試失敗時，不會建置，也不會部署。**掃描失敗只會顯示警告。
+
+只有 SonarQube 掃描會等測試跑完，並讀取測試的覆蓋率，所以測試失敗時不會掃描。它用名稱尋找測試的 job，請保留
+`sonarqube::coverage` 這個名稱。沒有開啟 SonarQube 時，這個 job 照樣執行。III DevOps 0.6.0 之前的版本，掃描不會等測試，也不會顯示覆蓋率。
+
 ## 從 .NET Framework 4.x 遷移
 
 CI job 在 Linux 容器裡執行，無法建置 .NET Framework。各項工作的差別如下：
 
 | 工作 | .NET Framework 4.x | 遷移後 |
 |---|---|---|
-| 測試 | 無法執行 | 可以使用範本的 `test::dotnet`，支援 MSTest、NUnit 與 xUnit |
+| 測試 | 無法執行 | 可以使用範本的 `sonarqube::coverage`，支援 MSTest、NUnit 與 xUnit |
 | SonarQube | 儲存庫裡只要有一個 `.csproj` 或 `.vbproj` 以 4.x 為目標就會停止 | 所有專案都遷移後可以使用 |
 | Semgrep | 不需要建置，可以掃描 `.cs` 檔；不檢查 `.vb` 與 `.aspx` 檔 | 相同 |
 
@@ -66,7 +71,7 @@ CI job 在 Linux 容器裡執行，無法建置 .NET Framework。各項工作的
 - **所有專案都要遷移或移除。** 只要留下一個 `v4.8` 或 `net48` 的專案，整個 SonarQube 掃描就會停止。
 - **測試專案請放在 `tests/`。** 可以繼續使用 MSTest、NUnit 或 xUnit 2，`tests/Directory.Build.props` 會替每個測試專案加上
   產生 CI 報告的套件。使用 Microsoft.Testing.Platform 執行的測試專案不適用這個 job；使用 xUnit v3 時，請和
-  `tests/App.Tests` 一樣改用 `xunit.v3.mtp-off` 套件。
+  `tests/App.Tests` 一樣改用 `xunit.v3.mtp-off` 套件。要計入覆蓋率的測試專案，還需要 `coverlet.collector` 套件。
 - **替換 ASP.NET Core 沒有的功能**，例如 `System.Web`、Web Forms（`.aspx`）與 `Global.asax`。做法請看 Microsoft 的
   [遷移指南](https://learn.microsoft.com/zh-tw/aspnet/core/migration/fx-to-core/)。
 - **解決方案放在根目錄，並使用 `.sln` 檔。** 部分平台版本的 SonarQube 掃描找不到 `.slnx` 檔。
