@@ -3,4 +3,5 @@ obj/
 .vs/
 *.user
 TestResults/
+coverage/
 .env

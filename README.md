@@ -54,13 +54,21 @@ This template needs III DevOps 0.5.0 or newer. On an older one the pipeline cann
 Scans such as SonarQube and Semgrep are switched on under **Pipeline Settings** on the platform, not in these
 files.
 
+The tests start together with the scans, and your build and deploy jobs come after them. **When a test fails, nothing is
+built or deployed.** From III DevOps 0.6.0 on, a scan that goes wrong is only a warning. In earlier versions some of
+them stop the pipeline, and nothing is built or deployed.
+
+The SonarQube scan is the exception: it waits for the tests and reads their coverage, so it does not run when a test
+fails. It finds them by the job's name, so keep `sonarqube::coverage`. The job also runs without that scan. Before III
+DevOps 0.6.0, the scan does not wait and shows 0% coverage.
+
 ## Moving from .NET Framework 4.x
 
 The CI jobs run in Linux containers, where .NET Framework cannot be built. What that means for each job:
 
 | Job | With .NET Framework 4.x | After the move |
 |---|---|---|
-| Tests | Cannot run | Work with the `test::dotnet` job of this template: MSTest, NUnit and xUnit |
+| Tests | Cannot run | Work with the `sonarqube::coverage` job of this template: MSTest, NUnit and xUnit |
 | SonarQube | Stops when any `.csproj` or `.vbproj` in the repository targets 4.x | Works once every project is moved |
 | Semgrep | Works on the `.cs` files, as it does not build them. It does not check `.vb` and `.aspx` files | The same |
 
@@ -69,7 +77,8 @@ So Semgrep can be switched on before the move, and SonarQube after it. When you 
 - **Move or remove every project.** One project left on `v4.8` or `net48` stops the SonarQube scan of all of them.
 - **Put your test projects in `tests/`.** They can stay on MSTest, NUnit or xUnit 2: `tests/Directory.Build.props` gives each
   the package that writes the report for the CI job. Projects that run on Microsoft.Testing.Platform do not work with
-  the job; with xUnit v3, use the package `xunit.v3.mtp-off`, as `tests/App.Tests` does.
+  the job; with xUnit v3, use the package `xunit.v3.mtp-off`, as `tests/App.Tests` does. To show in the
+  coverage, a test project also needs the package `coverlet.collector`.
 - **Replace what ASP.NET Core does not have**, such as `System.Web`, Web Forms (`.aspx`) and `Global.asax`. Microsoft's
   [migration guide](https://learn.microsoft.com/aspnet/core/migration/fx-to-core/) goes through it.
 - **Keep the solution in the root directory, as an `.sln` file.** Not every version of the platform's SonarQube scan finds
